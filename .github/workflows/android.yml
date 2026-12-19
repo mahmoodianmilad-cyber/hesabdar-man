@@ -7,30 +7,36 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Extract project
         run: |
-          mkdir extracted
+          mkdir -p extracted
           unzip -o hesabdar-man-v0.11-source.zip -d extracted
-          find extracted -name gradlew -type f
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-          - name: Accept Android SDK licenses
+      - name: Accept Android SDK licenses
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          yes | "$SDKMANAGER" --licenses
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Locate Gradle project
+        run: |
+          find extracted -name settings.gradle -o -name settings.gradle.kts
+          find extracted -name gradlew
 
       - name: Build APK
         run: |
@@ -48,3 +54,4 @@ jobs:
         with:
           name: hesabdar-man-apk
           path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
